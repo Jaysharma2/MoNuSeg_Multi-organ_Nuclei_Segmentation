@@ -1,6 +1,7 @@
 """End-to-end pipeline on a tiny synthetic MoNuSeg-like data root (no real data, CPU, seconds)."""
 
 import json
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -37,9 +38,13 @@ def test_train_then_evaluate_once_on_test(tmp_path, capsys):
     split = json.loads((tmp_path / "split.json").read_text())
     assert len(split["val"]) == 1 and len(split["train"]) == 4
     split_file = str(tmp_path / "split.json")
+    # protocol check: training must not need (or read) the test images at all
+    hidden = tmp_path / "hidden_test"
+    shutil.move(root / "MoNuSeg-Test-Data", hidden)
     args = "train --epochs 2 --batch-size 2 --patches-per-image 1 --device cpu".split()
     rc = main(args + ["--data-root", str(root), "--out-dir", str(run), "--split-file", split_file])
     assert rc == 0
+    shutil.move(hidden, root / "MoNuSeg-Test-Data")
     hist = json.loads((run / "history.json").read_text())
     assert [h["epoch"] for h in hist] == [1, 2]
     assert (run / "best.pt").exists() and (run / "last.pt").exists()
@@ -54,6 +59,10 @@ def test_train_then_evaluate_once_on_test(tmp_path, capsys):
     assert (out / "per_image.csv").read_text().count("\n") == 3
     # validation re-evaluation from the names recorded in the checkpoint
     assert main(["evaluate", *ckpt, "--split", "val", "--no-instances"]) == 0
+    first = res["per_image"][0]["image"]
+    assert main(["evaluate", *ckpt, "--no-instances", "--exclude", first, "--out-dir", str(tmp_path / "e2")]) == 0
+    res2 = json.loads((tmp_path / "e2" / "metrics.json").read_text())
+    assert res2["meta"]["n_images"] == 1 and res2["meta"]["excluded"] == [first]
 
 
 def test_audit_notebook_metrics_cli(capsys):
