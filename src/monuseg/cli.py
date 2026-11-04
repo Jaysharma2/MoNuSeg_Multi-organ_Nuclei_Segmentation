@@ -82,6 +82,11 @@ def _cmd_evaluate(a) -> int:
         names = Split.from_json(a.split_file).val if a.split_file else meta.get("val_images")
         if not names:
             raise SystemExit("--split val needs --split-file or a checkpoint that records its val_images")
+    if a.exclude:
+        unknown = set(a.exclude) - set(names)
+        if unknown:
+            raise SystemExit(f"--exclude: unknown image(s) {sorted(unknown)}")
+        names = [n for n in names if n not in set(a.exclude)]
     if a.max_images:
         names = names[: a.max_images]
     cfg = EvalConfig(
@@ -97,6 +102,7 @@ def _cmd_evaluate(a) -> int:
         "checkpoint": str(a.checkpoint),
         "checkpoint_format": meta.get("format"),
         "split": a.split,
+        "excluded": list(a.exclude),
         "device": str(device),
     }
     res = evaluate_split(model, split_dir, names, cfg, device, out_dir=a.out_dir, extra_meta=extra)
@@ -257,6 +263,7 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("--threshold", type=float, default=0.5)
     e.add_argument("--no-instances", action="store_true", help="skip watershed/AJI/PQ")
     e.add_argument("--max-images", type=int, default=None)
+    e.add_argument("--exclude", action="append", default=[], metavar="NAME", help="skip an image (repeatable)")
     common_infer(e)
     e.set_defaults(func=_cmd_evaluate)
 
