@@ -23,7 +23,16 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader
 
-from .dataset import TRAIN_DIR, PatchDataset, Split, list_names, load_sample, make_split, train_augmentation
+from .dataset import (
+    TRAIN_DIR,
+    PatchDataset,
+    Split,
+    list_names,
+    load_sample,
+    make_split,
+    seed_worker,
+    train_augmentation,
+)
 from .evaluate import EvalConfig, evaluate_split
 from .losses import DiceMSSSIMLoss
 from .model import UNet, count_parameters, resolve_device, save_checkpoint
@@ -112,6 +121,7 @@ def fit(cfg: TrainConfig, log=print) -> dict:
         shuffle=True,
         generator=g,
         num_workers=cfg.num_workers,
+        worker_init_fn=seed_worker,
         pin_memory=device.type == "cuda",
         drop_last=False,
     )

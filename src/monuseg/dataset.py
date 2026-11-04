@@ -283,3 +283,22 @@ class PatchDataset(Dataset):
         x = to_model_input(np.ascontiguousarray(image))
         y = torch.from_numpy(np.ascontiguousarray(mask)).float()
         return x, y
+
+
+def seed_worker(worker_id: int) -> None:
+    """``DataLoader(worker_init_fn=...)``: give every worker (and every epoch) its own random stream.
+
+    Each worker receives a copy of the dataset, including the seeded albumentations pipeline and
+    NumPy generator; without reseeding all workers would replay identical "random" patches, and
+    non-persistent workers would replay them again every epoch. ``torch`` assigns each worker a
+    distinct seed derived from the loader's generator, which changes from epoch to epoch.
+    """
+    info = torch.utils.data.get_worker_info()
+    if info is None:
+        return
+    seed = int(info.seed % 2**32)
+    ds = info.dataset
+    if hasattr(ds, "rng"):
+        ds.rng = np.random.default_rng(seed)
+    if getattr(ds, "augment", None) is not None and hasattr(ds.augment, "set_random_seed"):
+        ds.augment.set_random_seed(seed)

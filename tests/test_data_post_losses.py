@@ -135,3 +135,17 @@ def test_loss_ratio_one_is_pure_dice():
     assert torch.allclose(DiceMSSSIMLoss(1.0)(lg, t), soft_dice_loss(torch.sigmoid(lg), t))
     with pytest.raises(ValueError):
         DiceMSSSIMLoss(1.5)
+
+
+def test_dataloader_workers_draw_different_patches():
+    from torch.utils.data import DataLoader
+
+    from monuseg.dataset import seed_worker
+
+    rng = np.random.default_rng(1)
+    img = rng.integers(0, 256, (300, 300, 3), dtype=np.uint8)
+    mask = rng.random((300, 300)) > 0.7
+    ds = PatchDataset([img, img], [mask, mask], patches_per_image=1, augment=train_augmentation(128, seed=0))
+    loader = DataLoader(ds, batch_size=1, shuffle=False, num_workers=2, worker_init_fn=seed_worker)
+    (a, _), (b, _) = list(loader)  # item 0 -> worker 0, item 1 -> worker 1, both from the same image
+    assert not torch.equal(a, b)  # without per-worker reseeding both workers replay the same random stream

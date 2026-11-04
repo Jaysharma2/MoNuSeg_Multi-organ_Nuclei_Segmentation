@@ -23,7 +23,7 @@ paths say `EE610_monuseg`. **TODO(you):** state which course (or both) this was 
 |---|---|
 | `MoNuSeg.ipynb` | Original Colab notebook, byte-identical with its saved outputs (Colab/Drive paths, clones a teammate's repo). Kept as a demo and historical record. |
 | `src/monuseg/` | `dataset.py`, `model.py`, `losses.py`, `metrics.py`, `infer.py`, `postprocess.py`, `train.py`, `evaluate.py`, `cli.py` |
-| `tests/` | 72 pytest tests (synthetic arrays; two optional tests read a committed mask / the committed checkpoint) |
+| `tests/` | 73 pytest tests (synthetic arrays; two optional tests read a committed mask / the committed checkpoint) |
 | `scripts/` | `reproduce_notebook_inference.py` (re-runs notebook cells 52/53 + 57–61 exactly as written: 0–255 input, uint8 formulas), `tile_grid_sensitivity.py` (memorisation check), `summarize_results.py` (README table) |
 | `splits/train_val_seed0.json` | Deterministic 24/6 train/validation split of the 30 training images |
 | `results/committed_checkpoint_98_44/` | `metrics.json` + `per_image.csv` from re-evaluating the committed checkpoint (see Results) |
@@ -39,7 +39,7 @@ pip install torch --index-url https://download.pytorch.org/whl/cpu   # or a CUDA
 pip install -e ".[dev]"
 export NO_ALBUMENTATIONS_UPDATE=1        # stop albumentations from checking for updates over the network
 
-pytest -q                                 # 72 tests; 5-60 s on CPU depending on load
+pytest -q                                 # 73 tests; 5-60 s on CPU depending on load
 ruff check . && ruff format --check .
 
 monuseg audit-notebook-metrics            # corrected confusion matrix of the notebook (no model needed)
